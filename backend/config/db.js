@@ -1,14 +1,32 @@
 
-const mongoose = require('mongoose');
+const mysql = require('mysql2/promise');
+require('dotenv').config();
+
+const db = mysql.createPool({
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'stock_inventory',
+    port: Number(process.env.DB_PORT) || 3306,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
+});
 
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.MONGO_URI);
-        console.log('MongoDB connected successfully');
+        const connection = await db.getConnection();
+
+        console.log('MySQL connected successfully');
+
+        connection.release();
     } catch (error) {
-        console.error('MongoDB connection failed:', error.message);
-        process.exit(1);
+        console.error('MySQL connection failed:', error.message);
+        throw error;
     }
 };
 
-module.exports = connectDB;
+module.exports = {
+    db,
+    connectDB
+};

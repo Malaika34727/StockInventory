@@ -1,23 +1,39 @@
 
-const Product = require('../models/Product');
+const { db } = require('../config/db');
 
 // POST: Add New Product
 const addProduct = async (req, res) => {
     try {
         const { name, price, quantity, category } = req.body;
 
-        const newProduct = new Product({
+        // Validate required fields
+        if (!name || price === undefined || quantity === undefined || !category) {
+            return res.status(400).json({
+                message: 'Please provide name, price, quantity and category'
+            });
+        }
+
+        const sql = `
+            INSERT INTO products (name, price, quantity, category)
+            VALUES (?, ?, ?, ?)
+        `;
+
+        const [result] = await db.execute(sql, [
             name,
             price,
             quantity,
             category
-        });
+        ]);
 
-        const savedProduct = await newProduct.save();
+        // Fetch newly added product
+        const [rows] = await db.execute(
+            'SELECT * FROM products WHERE id = ?',
+            [result.insertId]
+        );
 
         res.status(201).json({
             message: 'Product added successfully',
-            product: savedProduct
+            product: rows[0]
         });
 
     } catch (error) {
@@ -28,10 +44,13 @@ const addProduct = async (req, res) => {
     }
 };
 
+
 // GET: Get All Products
 const getAllProducts = async (req, res) => {
     try {
-        const products = await Product.find();
+        const [products] = await db.execute(
+            'SELECT * FROM products ORDER BY id DESC'
+        );
 
         res.status(200).json({
             message: 'Products fetched successfully',
@@ -47,29 +66,47 @@ const getAllProducts = async (req, res) => {
     }
 };
 
+
 // PUT: Update Existing Product
 const updateProduct = async (req, res) => {
     try {
         const { id } = req.params;
+        const { name, price, quantity, category } = req.body;
 
-        const updatedProduct = await Product.findByIdAndUpdate(
-            id,
-            req.body,
-            {
-                new: true,
-                runValidators: true
-            }
-        );
+        if (!name || price === undefined || quantity === undefined || !category) {
+            return res.status(400).json({
+                message: 'Please provide name, price, quantity and category'
+            });
+        }
 
-        if (!updatedProduct) {
+        const sql = `
+            UPDATE products
+            SET name = ?, price = ?, quantity = ?, category = ?
+            WHERE id = ?
+        `;
+
+        const [result] = await db.execute(sql, [
+            name,
+            price,
+            quantity,
+            category,
+            id
+        ]);
+
+        if (result.affectedRows === 0) {
             return res.status(404).json({
                 message: 'Product not found'
             });
         }
 
+        const [rows] = await db.execute(
+            'SELECT * FROM products WHERE id = ?',
+            [id]
+        );
+
         res.status(200).json({
             message: 'Product updated successfully',
-            product: updatedProduct
+            product: rows[0]
         });
 
     } catch (error) {
@@ -80,18 +117,30 @@ const updateProduct = async (req, res) => {
     }
 };
 
+
 // DELETE: Delete Existing Product
 const deleteProduct = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const deletedProduct = await Product.findByIdAndDelete(id);
+        // Get product before deleting
+        const [products] = await db.execute(
+            'SELECT * FROM products WHERE id = ?',
+            [id]
+        );
 
-        if (!deletedProduct) {
+        if (products.length === 0) {
             return res.status(404).json({
                 message: 'Product not found'
             });
         }
+
+        const deletedProduct = products[0];
+
+        await db.execute(
+            'DELETE FROM products WHERE id = ?',
+            [id]
+        );
 
         res.status(200).json({
             message: 'Product deleted successfully',

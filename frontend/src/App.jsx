@@ -111,11 +111,9 @@ function App() {
         editingId ? `${API_URL}/${editingId}` : API_URL,
         {
           method: editingId ? 'PUT' : 'POST',
-
           headers: {
             'Content-Type': 'application/json'
           },
-
           body: JSON.stringify(productData)
         }
       );
@@ -158,7 +156,7 @@ function App() {
 
   // PUT: Load Product Details into Form
   const handleEdit = product => {
-    setEditingId(product._id);
+    setEditingId(product.id);
 
     setFormData({
       name: product.name,
@@ -173,10 +171,10 @@ function App() {
       ?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // DELETE: Open Custom Confirmation Modal
+  // DELETE: Open Confirmation Modal
   const handleDelete = id => {
     const product = products.find(
-      item => item._id === id
+      item => item.id === id
     );
 
     if (product) {
@@ -187,9 +185,9 @@ function App() {
 
   // DELETE: Confirm Product Deletion
   const confirmDelete = async () => {
-    if (!deleteTarget || deletingId) return;
+    if (!deleteTarget || deletingId !== null) return;
 
-    const id = deleteTarget._id;
+    const id = deleteTarget.id;
 
     setDeletingId(id);
 
@@ -306,7 +304,6 @@ function App() {
           </div>
 
           <div className="profile">
-
             <div className="avatar">A</div>
 
             <div className="profile-info">
@@ -315,7 +312,6 @@ function App() {
             </div>
 
             <span className="profile-menu">•••</span>
-
           </div>
 
         </div>
@@ -550,7 +546,7 @@ function App() {
                       const status = stockStatus(quantity);
 
                       return (
-                        <tr key={product._id}>
+                        <tr key={product.id}>
 
                           <td>
                             <div className="product-cell">
@@ -589,7 +585,7 @@ function App() {
                                 type="button"
                                 className="edit-button"
                                 onClick={() => handleEdit(product)}
-                                disabled={!!deletingId}
+                                disabled={deletingId !== null}
                               >
                                 Edit
                               </button>
@@ -597,8 +593,8 @@ function App() {
                               <button
                                 type="button"
                                 className="delete-button"
-                                onClick={() => handleDelete(product._id)}
-                                disabled={!!deletingId}
+                                onClick={() => handleDelete(product.id)}
+                                disabled={deletingId !== null}
                               >
                                 Delete
                               </button>
@@ -836,7 +832,7 @@ function App() {
         <div
           className="delete-modal-overlay"
           onClick={() => {
-            if (!deletingId) {
+            if (deletingId === null) {
               setDeleteTarget(null);
             }
           }}
@@ -895,7 +891,7 @@ function App() {
               <button
                 type="button"
                 className="modal-cancel-button"
-                disabled={!!deletingId}
+                disabled={deletingId !== null}
                 onClick={() => setDeleteTarget(null)}
               >
                 Cancel
@@ -904,10 +900,10 @@ function App() {
               <button
                 type="button"
                 className="modal-delete-button"
-                disabled={!!deletingId}
+                disabled={deletingId !== null}
                 onClick={confirmDelete}
               >
-                {deletingId
+                {deletingId !== null
                   ? 'Deleting...'
                   : 'Delete Product'}
               </button>
